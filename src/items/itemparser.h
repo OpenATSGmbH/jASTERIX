@@ -19,6 +19,8 @@
 
 #include "itemparserbase.h"
 
+#include <set>
+
 namespace jASTERIX
 {
 class ItemParser : public ItemParserBase
@@ -45,6 +47,9 @@ protected:
     std::string number_;
     std::vector<std::unique_ptr<ItemParserBase>> data_fields_;
     std::vector<bool> data_field_optional_;  // true if data_field[i] has "optional": true
+
+    // length_variable names of the dynamic_bytes data fields, read back during parsing
+    std::set<std::string> length_variables_;
 };
 
 }  // namespace jASTERIX

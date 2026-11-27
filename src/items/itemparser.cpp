@@ -63,6 +63,9 @@ ItemParser::ItemParser(const nlohmann::json& item_definition, const std::string&
         data_fields_.push_back(std::unique_ptr<ItemParserBase>{item});
         data_field_optional_.push_back(
             data_item_it.contains("optional") && data_item_it.at("optional") == true);
+
+        if (data_item_it.at("type") == "dynamic_bytes" && data_item_it.contains("length_variable"))
+            length_variables_.insert(data_item_it.at("length_variable").get<std::string>());
     }
 }
 
@@ -76,11 +79,16 @@ size_t ItemParser::parseItem(const char* data, size_t index, size_t size,
 
     if (column_mode_)
     {
-        // Columnar mode: skip creating sub-object, pass target through
+        // Columnar mode: skip creating sub-object, pass target through. An item with
+        // dynamic_bytes fields gets its own scratch object, so that their length variable
+        // (e.g. REP) is not mixed up with a same-named field of another item.
+        json item_scratch;
+        json& field_target = length_variables_.empty() ? target : item_scratch;
+
         for (auto& df_item : data_fields_)
         {
             parsed_bytes += df_item->parseItem(
-                        data, index + parsed_bytes, size, current_parsed_bytes, total_size, target, debug);
+                        data, index + parsed_bytes, size, current_parsed_bytes, total_size, field_target, debug);
 
             if (index + parsed_bytes > total_size)
                 throw runtime_error("ItemParser '" + name_ + "': parsed " +
@@ -162,8 +170,25 @@ void ItemParser::addInfo (const std::string& edition, CategoryItemInfo& info) co
 void ItemParser::setupColumnWriters(const LeafSetupCallback& callback)
 {
     column_mode_ = true;
+
+    if (length_variables_.empty())
+    {
+        for (auto& df_item : data_fields_)
+            df_item->setupColumnWriters(callback);
+        return;
+    }
+
+    LeafSetupCallback capturing =
+        [&callback, this](ItemParserBase* leaf, const std::string& long_name) -> nlohmann::json*
+    {
+        nlohmann::json* column = callback(leaf, long_name);
+        if (leaf && length_variables_.count(leaf->name()))
+            leaf->setScratchCapture(true);
+        return column;
+    };
+
     for (auto& df_item : data_fields_)
-        df_item->setupColumnWriters(callback);
+        df_item->setupColumnWriters(capturing);
 }
 
 void ItemParser::clearColumnWriters()

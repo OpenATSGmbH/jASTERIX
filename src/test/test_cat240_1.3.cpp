@@ -22,6 +22,9 @@
 #include "string_conv.h"
 #include "test_jasterix.h"
 
+#include <fstream>
+#include <iterator>
+
 using namespace std;
 using namespace nlohmann;
 
@@ -164,4 +167,35 @@ TEST_CASE("jASTERIX CAT240 1.3 Video Summary non-ASCII", "[jASTERIX CAT240]")
                                     0x04,       'T',  char(0xe9), 'S',  'T'};
 
     REQUIRE(decode_cat240_errors(data) > 0);
+}
+
+TEST_CASE("jASTERIX CAT240 1.3 flat", "[jASTERIX CAT240]")
+{
+    jASTERIX::jASTERIX jasterix(definition_path, false, false, false);
+    jasterix.category(240)->setCurrentEdition("1.3");
+
+    std::ifstream file(data_path + "cat240ed1.3.bin", std::ios::binary);
+    const std::vector<char> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    REQUIRE(data.size() == 73);
+
+    bool callback_called = false;
+
+    jasterix.decodeData(data.data(), data.size(),
+                        [&](std::unique_ptr<nlohmann::json> json_data, size_t, size_t,
+                            size_t num_records, size_t num_errors)
+                        {
+                            callback_called = true;
+
+                            REQUIRE(num_records == 2);
+                            REQUIRE(num_errors == 0);
+
+                            const json& cat240 = json_data->at("240");
+
+                            REQUIRE(cat240.at("030.REP").at(0) == 18);
+                            REQUIRE(cat240.at("030.Video Summary").at(0) == "TEST VIDEO SUMMARY");
+                            REQUIRE(cat240.at("020.MSG_INDEX").at(1) == 1);
+                        },
+                        false, true);
+
+    REQUIRE(callback_called);
 }
