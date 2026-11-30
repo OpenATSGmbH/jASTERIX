@@ -12,7 +12,7 @@ This file holds only what readme_jasterix.md does not cover: build, test, conven
 
 - **Output contract**: the public API returns `nlohmann::json` objects to the caller. This is a hard interface requirement. COMPASS depends on receiving JSON trees, not raw bytes or strings. Do not change it for performance reasons.
 - **Primary consumer is COMPASS, not the CLI**: COMPASS links the library and calls `decodeFile()` / `decodeData()` with a callback receiving `std::unique_ptr<nlohmann::json>` chunks for in-memory processing. The CLI client and file output are secondary. Weigh API changes by the COMPASS use case first.
-- **`libjasterix` is a static library** (`libjasterix.a`), despite the name. `deploy_jasterix.sh` in the COMPASS repo copies it into the AppImage.
+- **`libjasterix` is a shared library by default** (`libjasterix.so`, `libjasterix.dll` on Windows). `-DBUILD_SHARED_LIBS=OFF` builds a static library.
 - **Definition JSONs are ASCII only**. No Greek letters, curly quotes, or dashes outside ASCII. Their content renders through pdflatex in the COMPASS ASTERIX Import and Data Item Analysis reports. Note that some existing files still carry `\uXXXX` escapes.
 - **Definitions are duplicated**: `definitions/` here and `compass/data/jasterix_definitions/` in the COMPASS repo. Any definition change must be synced into both, including `categories.json`.
 - **The three registry keys look alike**: `editions`, `ref_editions`, and `spf_editions` in `categories.json`. Registering an SPF under `ref_editions` silently replaces the REF registration, because duplicate JSON keys resolve to the last one.
@@ -22,8 +22,10 @@ This file holds only what readme_jasterix.md does not cover: build, test, conven
 
 ## Platform and distribution
 
-- **OS**: Linux 64-bit (x86_64) only. No Windows or macOS support.
-- **Distribution**: AppImage, built on Debian 10 (Buster) in Docker to maximize glibc compatibility. Built from the COMPASS repo via `docker/build_jasterix.sh` and `docker/deploy_jasterix.sh`.
+- **OS**: Linux 64-bit (x86_64) and Windows 10 or later (64-bit). No macOS support.
+- **Distribution**:
+  - Linux: AppImage, built on AlmaLinux 8 (glibc 2.28) in the COMPASS `build_alma8` Docker image to maximize glibc compatibility. Built from the COMPASS repo via `docker/run_make_jasterix_appimage.sh` (`build_jasterix.sh`, `deploy_jasterix.sh`).
+  - Windows: zip `jASTERIX_client_v<version>_win64.zip`, cross-compiled with MinGW in the COMPASS `build_win_deb12` image via `docker/win_build.sh jasterix` and `docker/win_deploy_jasterix.sh --zip`.
 - **Licensing**: source code is GPL-3.0, the AppImage binary is CC BY 4.0. Free for all use including commercial.
 
 ## Build
