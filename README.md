@@ -25,6 +25,7 @@ For a detailed list of features, as well as the offered commercial services, ple
 | 062 | 1.12, 1.16, 1.18, 1.21 | 1.2, 1.4 | ARTAS TRIs |
 | 063 |               1.0, 1.1 |          |            |
 | 065 |               1.2, 1.3 |          |            |
+| 240 |                    1.3 |          |            |
 | 247 |                    1.2 |          |            |
 | 252 |                    7.0 |          |            |
 
