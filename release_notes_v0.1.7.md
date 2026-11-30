@@ -34,6 +34,7 @@ Contributed by vog ([#52](https://github.com/OpenATSGmbH/jASTERIX/pull/52)).
 
 - jASTERIX builds a shared library by default. `-DBUILD_SHARED_LIBS=OFF` builds a static library.
 - The install now copies the bundled `json.hpp` next to the public headers. Before, a program that used the installed library did not compile (`json.hpp: No such file or directory`). Reported by vog ([#51](https://github.com/OpenATSGmbH/jASTERIX/pull/51)). The public API uses `nlohmann::json`, so a program must use the same nlohmann version (3.12.0).
+- The install adds a pkg-config file `lib/pkgconfig/jasterix.pc` and the definitions in `share/jasterix/definitions`. `pkg-config --cflags --libs jasterix` gives the compiler and linker flags, `pkg-config --variable=datadir jasterix` the folder with `definitions`. The paths in `jasterix.pc` follow its location, so they are correct for every install prefix. Requested by vog ([#53](https://github.com/OpenATSGmbH/jASTERIX/issues/53)).
 
 ## Packaging
 

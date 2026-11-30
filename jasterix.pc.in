@@ -1,0 +1,12 @@
+prefix=${pcfiledir}/../..
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=${prefix}/include
+datadir=${prefix}/share/jasterix
+
+Name: jASTERIX
+Description: C++ library for EUROCONTROL ASTERIX to JSON conversion
+URL: https://github.com/OpenATSGmbH/jASTERIX
+Version: @JASTERIX_VERSION@
+Libs: -L${libdir} -ljasterix
+Cflags: -I${includedir}

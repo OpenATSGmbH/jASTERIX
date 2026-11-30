@@ -141,7 +141,15 @@ target_compile_definitions(jasterix PRIVATE
 )    
     
 message("Installing using prefix: ${CMAKE_INSTALL_PREFIX}")
-#install(DIRECTORY "specifications" DESTINATION jasterix)
+
+# definitions as in jasterix_definitions.zip, path available as datadir in jasterix.pc
+install(DIRECTORY definitions/ DESTINATION share/jasterix/definitions
+    PATTERN ".*" EXCLUDE
+    PATTERN "*.md" EXCLUDE)
+
+set(JASTERIX_VERSION "${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
+configure_file(jasterix.pc.in ${CMAKE_CURRENT_BINARY_DIR}/jasterix.pc @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/jasterix.pc DESTINATION lib/pkgconfig)
 
 set_target_properties(jasterix PROPERTIES PUBLIC_HEADER
     "include/jasterix/jasterix.h;include/jasterix/category.h;include/jasterix/editionbase.h;include/jasterix/edition.h;include/jasterix/refedition.h;include/jasterix/ref.h;include/jasterix/spfedition.h;include/jasterix/spf.h;include/jasterix/frameparser.h;include/jasterix/record.h;include/jasterix/iteminfo.h;include/jasterix/itemparserbase.h;${CMAKE_CURRENT_BINARY_DIR}/include/jasterix/global.h;lib/json.hpp")
