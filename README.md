@@ -38,8 +38,11 @@ For a detailed list of features, as well as the offered commercial services, ple
 - Folder "definitions": Contains ASTERIX configuration definitions
 - Folder "include": Main headers
 - Folder "lib": User header-only libraries
+- Folder "scripts": Helper scripts (build, formatting, performance tests)
 - Folder "src": Contains source code
 - CMakeLists.txt: CMake config file
+- jasterix.pc.in: Template of the installed pkg-config file
+- release_notes_v*.md: Release notes
 - LICENSE: GPL license
 - README.md: This file
 
@@ -61,7 +64,7 @@ Also, the Nlohmann::JSON and the Catch2 libraries are used.
 
 A client AppImage is supplied, which can be executed (without setup effort) under all recent Linux distributions. The AppImage is built on AlmaLinux 8 (glibc 2.28), so it runs on Debian 10 and later, Ubuntu 20.04 and later, RHEL/AlmaLinux/Rocky 8 and later, and comparable distributions.
 
-Download the AppImage and the jASTERIX definitions from the [Releases](https://github.com/hpuhr/jASTERIX/releases) page, and extract the definitions into a local folder, e.g. 'definitions'. Execute the following command to add the executable flag to the AppImage:
+Download the AppImage and the jASTERIX definitions from the [Releases](https://github.com/OpenATSGmbH/jASTERIX/releases) page, and extract the definitions into a local folder, e.g. 'definitions'. Execute the following command to add the executable flag to the AppImage:
 
 ```
 chmod +x jASTERIX_client_v0.1.7-alma8.AppImage
@@ -90,6 +93,22 @@ sudo make install
 
 Both steps in one go, with Ninja and install prefix `/usr`: `scripts/make.sh` (options `--clean`, `--test`).
 
+The install contains:
+- `lib/libjasterix.so` (or `libjasterix.a`) and `bin/jasterix_client`
+- the public headers in `include/jasterix/`, with the bundled `json.hpp`
+- the definitions in `share/jasterix/definitions/`
+- the pkg-config file `lib/pkgconfig/jasterix.pc`
+
+## Using the Library
+
+Compiler and linker flags, and the folder with the installed definitions, come from pkg-config:
+```
+g++ -std=c++17 my_program.cpp $(pkg-config --cflags --libs jasterix)
+pkg-config --variable=datadir jasterix    # <prefix>/share/jasterix, with the folder definitions
+```
+
+The public API passes `nlohmann::json` objects, so a program must use the same nlohmann version as jASTERIX (the bundled `json.hpp`, version 3.12.0). The public headers also include Boost headers (`boost/iostreams`).
+
 ## Usage
 
 ### Help
@@ -109,9 +128,9 @@ INFO    : Allowed options:
                               1000, use -1 to disable.
   --data_block_limit arg      number of data blocks to process without framing,
                               default -1, use -1 to disable.
-  --data_block_chunk_size arg number of data blocks to process in one chunk, 
+  --data_block_chunk_size arg number of data blocks to process in one chunk,
                               default 1000, use -1 to disable.
-  --data_write_size arg       number of frame chunks to write in one file 
+  --data_write_size arg       number of frame chunks to write in one file
                               write, default 1, use -1 to disable.
   --debug                     print debug output (only for small files)
   --debug_include_framing     print debug output including framing, debug still
@@ -119,39 +138,48 @@ INFO    : Allowed options:
   --print_cat_info            print category info
   --single_thread             process data in single thread
   --only_cats arg             restricts categories to be decoded, e.g. 20,21.
-  --editions arg              set non-default editions per category, e.g. 
+  --editions arg              set non-default editions per category, e.g.
                               21:0.26,48:1.15.
-  --pcap                      input file is a PCAP capture (libpcap); ASTERIX 
+  --ref_edition arg           set non-default REF editions per category, e.g.
+                              21:1.5,62:1.4.
+  --spf_edition arg           set non-default SPF editions per category, e.g.
+                              21:Aireon,62:ARTAS.
+  --pcap                      input file is a PCAP capture (libpcap); ASTERIX
                               payload is extracted and decoded as raw/netto (no
                               framing).
   --log_perf                  enable performance log after processing
   --analyze                   analyze data sources and contents
   --analyze_csv               analyze data sources and contents, print as CSV
-  --analyze_record_limit arg  number of records to analyze. 0 (default) 
-                              disables limit.
+  --analyze_record_limit arg  number of records to analyze. 0 (default)
+                              disables limit. same as record_limit, kept for
+                              compatibility.
+  --record_limit arg          number of records to process, decode and analyze.
+                              stops at the end of the chunk reaching the limit,
+                              so slightly more records are delivered. default
+                              -1, use -1 to disable.
   --add_artas_md5             add ARTAS MD5 hashes
-  --check_artas_md5 arg       add and check ARTAS MD5 hashes (with record 
-                              data), stating which categories to check, e.g. 
+  --check_artas_md5 arg       add and check ARTAS MD5 hashes (with record
+                              data), stating which categories to check, e.g.
                               1,20,21,48
-  --flat                      output in flat/columnar format (cat -> leaf_name 
+  --flat                      output in flat/columnar format (cat -> leaf_name
                               -> array)
   --add_record_data           add original record data in hex
   --print                     print JSON output
   --print_indent arg          intendation of json print, use -1 to disable.
-  --write_type arg            optional write type, e.g. text,zip. needs 
+  --write_type arg            optional write type, e.g. text,zip. needs
                               write_filename.
   --write_filename arg        optional write filename, e.g. test.zip.
-  --encode_flat_zip arg       encode flat columnar JSON from a zip (members = 
-                              chunks, as written by --flat --write_type zip) 
+  --encode_flat_zip arg       encode flat columnar JSON from a zip (members =
+                              chunks, as written by --flat --write_type zip)
                               back to raw/netto ASTERIX. needs encode_filename.
-  --encode_flat arg           encode flat columnar JSON from a text file (one 
-                              flat chunk object per line) back to raw/netto 
+  --encode_flat arg           encode flat columnar JSON from a text file (one
+                              flat chunk object per line) back to raw/netto
                               ASTERIX. needs encode_filename.
-  --encode_filename arg       output binary file for flat encoding (raw/netto 
+  --encode_filename arg       output binary file for flat encoding (raw/netto
                               ASTERIX).
-  --encode_cat arg            restrict flat encoding to a single category. 0 
-                              (default) encodes all categories present. 
-                              editions are taken from --editions (defaults 
+  --encode_cat arg            restrict flat encoding to a single category. 0
+                              (default) encodes all categories present.
+                              editions are taken from --editions (defaults
                               otherwise).
 ```
 ### Decoding Test & Performance

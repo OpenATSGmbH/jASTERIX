@@ -7,7 +7,7 @@
 Two consumers:
 
 - **COMPASS** (primary use case): links `libjasterix` and calls `decodeFile()` / `decodeData()` with callbacks receiving `std::unique_ptr<nlohmann::json>` chunks for in-memory processing. The COMPASS-side import pipeline (JSON-to-DBContent mappings, edition selection per data context) is documented in [readme_asterix.md](/home/sk/workspace/compass/src/task/import/asterix/readme_asterix.md).
-- **`jasterix_client`** (secondary): CLI application for standalone decoding to stdout, text file, or zip; distributed as an AppImage.
+- **`jasterix_client`** (secondary): CLI application for standalone decoding to stdout, text file, or zip; distributed as an AppImage (Linux) and a zip (Windows 10 or later).
 
 Build, code conventions, dependencies, and naming rules for the library are covered in the repo's own [CLAUDE.md](/home/sk/workspace/jasterix/CLAUDE.md) - this readme covers the domain side: repo layout, definitions, output formats, and the API.
 
@@ -49,10 +49,11 @@ From `definitions/categories/` (the `categories.json` registry lists the default
 | 062 | 1.12, 1.16, 1.18, 1.21 | 1.2, 1.4 | ARTAS TRIs | System track messages (SDPS/ARTAS) |
 | 063 | 1.0, 1.1 | | | Sensor status messages |
 | 065 | 1.2, 1.3 | | | SDPS service status |
+| 240 | 1.3 | | | Radar video transmission |
 | 247 | 1.2 | | | Version number exchange |
 | 252 | 7.0 | | | ARTAS track updates |
 
-COMPASS imports all of these except the ARTAS-internal 030/252.
+COMPASS imports all of these except the ARTAS-internal 030/252 and CAT240 (no import mapping, not in the COMPASS definitions copy).
 
 ## ASTERIX binary format essentials
 
@@ -102,13 +103,15 @@ A category definition is a `record` with a `field_specification` (FSPEC), a `uap
 
 **Field types**: `fixed_bytes`, `fixed_bits`, `fixed_bitfield`, `extendable_bits`, `extendable`, `compound`, `repetitive`, `dynamic_bytes`, `optional`, `skip_bytes`. Scaled quantities carry an `lsb` factor (e.g. 360/2^16 degrees for azimuth).
 
+**`dynamic_bytes`** reads as many bytes as a previously parsed field of the same item gives (`length_variable`, optional `additative_factor` and `substract_previous`). Without `data_type` the output is the position `{"index", "length"}`, used for the data block and framing structure. With `"data_type": "string"` the bytes are decoded as text, for an explicit-length ASCII field such as I240/030 Video Summary (a REP field followed by REP characters). Like `fixed_bytes`, a string that reaches past the end of the data or holds non-ASCII characters is a decode error. In flat mode an item with `dynamic_bytes` fields parses into its own scratch object, so the length field is found without a mix-up with a same-named field of another item.
+
 **ASCII only**: definition JSONs (here and in the COMPASS copy) must use plain ASCII - no Greek letters, curly quotes, or en/em-dashes. Their content renders through pdflatex in the COMPASS ASTERIX Import / Data Item Analysis reports.
 
 ### Adding a new edition, REF, or SPF
 
 1. Create the definition file in `categories/<NNN>/`: `cat<NNN>_<edition>.json` for an edition, `cat<NNN>_ref_<edition>.json` for a REF, `cat<NNN>_spf_<name>.json` for an SPF. SPF definitions have type `SimpleSpecialPurposeField` (plain item list, parsed in order) or `ComplexSpecialPurposeField` (own FSPEC + `items_indicator` UAP, structured like an REF).
 2. Register it in `categories/categories.json` under the category's `editions` / `ref_editions` / `spf_editions` object. The key is the edition name, the value an object with `document` (source spec title), `date`, and `file` (path relative to `categories/`). Beware: the three registry keys look alike - registering an SPF under `ref_editions` silently replaces the existing REF registration (duplicate JSON keys, last one wins).
-3. Set or keep the category's `default_edition` / `default_ref_edition` / `default_spf_edition`. An empty `default_spf_edition` means the SPF content is not decoded (kept as a hex string) unless a consumer selects an SPF edition via `Category::setCurrentSPFEdition()` - which COMPASS does per data context, but `jasterix_client` has no CLI option for, so only the default applies there.
+3. Set or keep the category's `default_edition` / `default_ref_edition` / `default_spf_edition`. An empty `default_spf_edition` means the SPF content is not decoded (kept as a hex string) unless a consumer selects an SPF edition via `Category::setCurrentSPFEdition()` (COMPASS does this per data context, `jasterix_client` with `--spf_edition`).
 4. Add a `test_cat<NNN>_<edition>.cpp` with a small binary sample in `src/test/` and register it in `src/test/CMakeLists.txt`.
 5. Sync the changed definition files AND `categories.json` into `compass/data/jasterix_definitions/`.
 
@@ -203,6 +206,17 @@ jasterix.stopDecoding();                               // abort from another thr
 ```
 
 Callbacks receive `std::unique_ptr<nlohmann::json>` chunks; decoding is chunked and TBB-parallelized so large files never load fully into memory.
+
+### Installed library
+
+jASTERIX builds a shared library by default (`-DBUILD_SHARED_LIBS=OFF` for a static one). The install holds the library, `jasterix_client`, the public headers in `include/jasterix/` with the bundled `json.hpp` (version 3.12.0, a program must use the same version, since the API passes `nlohmann::json`), the definitions in `share/jasterix/definitions/`, and `lib/pkgconfig/jasterix.pc`:
+
+```bash
+g++ -std=c++17 my_program.cpp $(pkg-config --cflags --libs jasterix)
+pkg-config --variable=datadir jasterix    # <prefix>/share/jasterix
+```
+
+`jasterix.pc` sets `prefix=${pcfiledir}/../..`, so its paths are correct for every install prefix. `Libs` holds only `-ljasterix`.
 
 ### Encoding
 
