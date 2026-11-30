@@ -35,6 +35,10 @@ Contributed by vog ([#52](https://github.com/OpenATSGmbH/jASTERIX/pull/52)).
 - jASTERIX builds a shared library by default. `-DBUILD_SHARED_LIBS=OFF` builds a static library.
 - The install now copies the bundled `json.hpp` next to the public headers. Before, a program that used the installed library did not compile (`json.hpp: No such file or directory`). Reported by vog ([#51](https://github.com/OpenATSGmbH/jASTERIX/pull/51)). The public API uses `nlohmann::json`, so a program must use the same nlohmann version (3.12.0).
 
+## Packaging
+
+- The Linux AppImage is now built on AlmaLinux 8 (glibc 2.28), in the same Docker image as the COMPASS AppImage (COMPASS repository, `docker/run_make_jasterix_appimage.sh`). Debian 10, which built the earlier AppImages, has the same glibc version, so the AppImage runs on the same distributions: Debian 10 and later, Ubuntu 20.04 and later, RHEL/AlmaLinux/Rocky 8 and later.
+
 ## Tests
 
 - New tests for CAT240: structured and flat decoding, a truncated and a non-ASCII Video Summary.

@@ -58,15 +58,17 @@ Also, the Nlohmann::JSON and the Catch2 libraries are used.
 
 ## Client Installation without Building
 
-A client AppImage is supplied, which can be executed (without setup effort) under all recent Linux distributions. The AppImage is built on Debian 10 (Buster), so it runs on Debian 10 and later, Ubuntu 18.04 and later, and comparable distributions.
+A client AppImage is supplied, which can be executed (without setup effort) under all recent Linux distributions. The AppImage is built on AlmaLinux 8 (glibc 2.28), so it runs on Debian 10 and later, Ubuntu 20.04 and later, RHEL/AlmaLinux/Rocky 8 and later, and comparable distributions.
 
 Download the AppImage and the jASTERIX definitions from the [Releases](https://github.com/hpuhr/jASTERIX/releases) page, and extract the definitions into a local folder, e.g. 'definitions'. Execute the following command to add the executable flag to the AppImage:
 
 ```
-chmod +x jASTERIX_client_v0.1.6-deb10.AppImage
+chmod +x jASTERIX_client_v0.1.7-alma8.AppImage
 ```
 
 After this, the jASTERIX client can be run from the console (see Usage section).
+
+For Windows 10 or later (64-bit), download `jASTERIX_client_v<version>_win64.zip` and the definitions, and unpack both. Run `jasterix_client.exe` in the folder `jASTERIX_client_v<version>_win64` from a console, with the same arguments.
 
 ## Installation with Building
 
