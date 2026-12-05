@@ -25,7 +25,8 @@ class ADSBQualityStatisticsCalculator:
         mops_vn_key_str = "210.VN"
         mops_vn_value_descriptions = {"0": "ED102/DO-260",
                                       "1": "DO-260A",
-                                      "2": "ED102A/DO-260B"}
+                                      "2": "ED102A/DO-260B",
+                                      "3": "ED102B/DO-260C"}
         self.__value_statistics.append(ValueStatistic('MOPS Version Number',
                                                       mops_vn_key_str, mops_vn_value_descriptions))
 

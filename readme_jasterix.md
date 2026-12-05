@@ -25,7 +25,7 @@ Build, code conventions, dependencies, and naming rules for the library are cove
 | `src/test/` | Catch2 tests (`test_cat<NNN>_<edition>.cpp`, `test_encode.cpp`, `test_limits.cpp`, `test_performance.cpp`) plus small per-category binary test recordings |
 | `src/utils/` | Files, logger, string conversion, ARTAS MD5 hash checker |
 | `definitions/` | The canonical ASTERIX definition files (see below). COMPASS ships a copy in `compass/data/jasterix_definitions/`, kept in sync with this folder |
-| `analyze/` | Python analysis scripts (data item statistics, ADS-B quality, mapping checks) |
+| `analyze/` | Python analysis scripts (data item statistics, ADS-B quality, mapping checks, filtered print, filtered write of the original record bytes to a Raw/Netto file via `--add_record_data`, `filtered_stats.py`: Mode C statistics and a matplotlib figure of the positions of filtered CAT020/CAT021 records, with OpenStreetMap tiles cached in `~/.cache/jasterix/osm_tiles`). Values without a description count as "out of specification" |
 | repo root | EUROCONTROL spec PDFs for offline reference (Part 1 ed 3.1 and others) |
 
 ## Supported categories and editions

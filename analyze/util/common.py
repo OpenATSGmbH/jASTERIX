@@ -105,7 +105,8 @@ class ValueStatistic:
 
             value_str = str(value)
 
-            assert value_str in self.__num_values
+            if value_str not in self.__num_values:  # value without description: out of specification
+                self.__num_values[value_str] = 0
             self.__num_values[value_str] += 1
 
     @property
@@ -129,14 +130,14 @@ class ValueStatistic:
             for value_str, value_cnt in sorted(self.__num_values.items()):
                 if value_cnt == 0:
                     continue
-                print('\t{0}: {1} ({2:.2f}%)'.format(self.__value_descriptions[value_str],
+                print('\t{0}: {1} ({2:.2f}%)'.format(self.__value_descriptions.get(value_str, 'out of specification: ' + value_str),
                                                      value_cnt,
                                                      100.0 * value_cnt / self.__num_value_not_none))
         else:
             for value_str, value_cnt in self.__num_values.items():
                 if value_cnt == 0:
                     continue
-                print('\t{0}: {1} ({2:.2f}%)'.format(self.__value_descriptions[value_str],
+                print('\t{0}: {1} ({2:.2f}%)'.format(self.__value_descriptions.get(value_str, 'out of specification: ' + value_str),
                                                      value_cnt,
                                                      100.0 * value_cnt / self.__num_value_not_none))
 
